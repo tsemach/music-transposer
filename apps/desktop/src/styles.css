@@ -55,7 +55,14 @@ body { overflow: hidden; }
 .sidebar .tools { margin-bottom: 14px; }
 .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-h1 { margin: 0; font: 600 20px/1.2 var(--serif); letter-spacing: 0.01em; }
+.topnav { display: flex; gap: 4px; }
+.topnav-link { font: 600 20px/1.2 var(--serif); letter-spacing: 0.01em; padding: 4px 10px; border: none; background: transparent; color: var(--muted); cursor: pointer; }
+.topnav-link:hover { color: var(--ink); }
+.topnav-link[aria-current="page"] { color: var(--ink); }
+.topnav-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.view { display: flex; flex: 1; min-height: 0; }
+.view[hidden] { display: none; }
+.view > .body { flex: 1; }
 
 .engine { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); white-space: nowrap; }
 .engine::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }

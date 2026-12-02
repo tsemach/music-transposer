@@ -294,3 +294,17 @@ test("the side panel can be hidden to give the music the whole window", async ()
   await user.click(screen.getByRole("button", { name: "Show side panel" }));
   expect(screen.getByRole("button", { name: "Convert" })).toBeInTheDocument();
 });
+
+test("top bar switches between Music Transpose and Music AI", async () => {
+  const { user } = setup();
+  await screen.findByText("Engine ready");
+  expect(screen.getByRole("complementary", { name: "Transpose" })).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Music AI" }));
+  expect(screen.getByRole("complementary", { name: "Music AI" })).toBeVisible();
+  expect(screen.getByRole("complementary", { name: "Transpose", hidden: true })).not.toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Music Transpose" }));
+  expect(screen.getByRole("complementary", { name: "Transpose" })).toBeVisible();
+  expect(screen.queryByRole("complementary", { name: "Music AI" })).not.toBeInTheDocument();
+});
