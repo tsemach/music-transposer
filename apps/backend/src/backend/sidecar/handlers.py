@@ -13,6 +13,7 @@ from ..errors import (
 )
 from ..musescore_locator import find_musescore
 from ..pipeline import run_pipeline
+from ..transpose.saxophones import target_of
 from ..validate import validate_musicxml
 from ..validate.report import Finding
 
@@ -41,10 +42,9 @@ def validate(params: dict, ctx: RequestContext) -> dict:
 def pipeline(params: dict, ctx: RequestContext) -> dict:
     pdf = Path(_require(params, "pdf"))
     source = _require(params, "source")
-    out_dir = Path(params["outDir"]) if params.get("outDir") else pdf.parent / pdf.stem
     outcome = run_pipeline(
         pdf,
-        out_dir,
+        _out_dir(params, pdf),
         source,
         params.get("register", "auto"),
         bool(params.get("force", False)),
@@ -67,7 +67,14 @@ def pipeline(params: dict, ctx: RequestContext) -> dict:
     }
 
 
-HANDLERS: dict[str, Handler] = {"doctor": doctor, "validate": validate, "pipeline": pipeline}
+def lookup(params: dict, ctx: RequestContext) -> dict:
+    pdf = Path(_require(params, "pdf"))
+    existing = _out_dir(params, pdf) / f"{pdf.stem}.{target_of(_require(params, 'source'))}.pdf"
+    fresh = existing.is_file() and pdf.is_file() and existing.stat().st_mtime >= pdf.stat().st_mtime
+    return {"pdf": str(existing) if fresh else None}
+
+
+HANDLERS: dict[str, Handler] = {"doctor": doctor, "validate": validate, "pipeline": pipeline, "lookup": lookup}
 
 
 def classify(error: Exception) -> tuple[str, str, dict | None]:
@@ -83,6 +90,10 @@ def classify(error: Exception) -> tuple[str, str, dict | None]:
     if isinstance(error, BackendError):
         return "failed", message, None
     return "internal", message, None
+
+
+def _out_dir(params: dict, pdf: Path) -> Path:
+    return Path(params["outDir"]) if params.get("outDir") else pdf.parent / pdf.stem
 
 
 def _locate(finder: Callable[[Path | None], Path], override: str | None) -> str | None:

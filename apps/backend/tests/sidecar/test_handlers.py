@@ -137,3 +137,30 @@ def test_classify_validation_failure_carries_findings():
     assert code == "validation_failed"
     assert "empty-measure" in message
     assert details == {"findings": [FINDING_DICT]}
+
+
+def test_lookup_finds_transposed_pdf_next_to_source(tmp_path):
+    pdf = tmp_path / "song.pdf"
+    pdf.write_bytes(b"%PDF")
+    out = tmp_path / "song"
+    out.mkdir()
+    existing = out / "song.tenor.pdf"
+    existing.write_bytes(b"%PDF")
+
+    assert HANDLERS["lookup"]({"pdf": str(pdf), "source": "alto"}, context()) == {"pdf": str(existing)}
+
+
+def test_lookup_ignores_missing_or_stale_output(tmp_path):
+    import os
+
+    pdf = tmp_path / "song.pdf"
+    pdf.write_bytes(b"%PDF")
+    params = {"pdf": str(pdf), "source": "alto"}
+    assert HANDLERS["lookup"](params, context()) == {"pdf": None}
+
+    out = tmp_path / "song"
+    out.mkdir()
+    stale = out / "song.tenor.pdf"
+    stale.write_bytes(b"%PDF")
+    os.utime(stale, (1, 1))
+    assert HANDLERS["lookup"](params, context()) == {"pdf": None}

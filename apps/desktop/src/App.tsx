@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState } from "react";
 
 import type { Transport } from "./backend/Backend";
-import type { DoctorResult, PipelineParams, Register, Source } from "./backend/protocol";
+import type { DoctorResult, LookupResult, PipelineParams, Register, Source } from "./backend/protocol";
 import { createTauriTransport } from "./backend/tauriTransport";
 import { ErrorBanner } from "./components/ErrorBanner";
 import { FailureCard } from "./components/FailureCard";
@@ -51,13 +51,14 @@ export function App({
   const [settings, setSettings] = useState<Settings>(() => loadSettings(localStorage));
   const [pdf, setPdf] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [existingPdf, setExistingPdf] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<DoctorResult | null>(null);
   const { status, backend, restart } = useBackend(createTransport);
   const { job, run, cancel, reset } = useJobRunner(backend);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(340);
   const [viewer, dispatchViewer] = useReducer(viewerReducer, INITIAL_VIEWER);
-  const resultPdf = job.phase === "done" ? job.result.pdf : null;
+  const resultPdf = job.phase === "done" ? job.result.pdf : existingPdf;
   const loads = { original: usePdfDocument(pdf, loadPdf), transposed: usePdfDocument(resultPdf, loadPdf) };
 
   useEffect(() => {
@@ -81,6 +82,19 @@ export function App({
       stale = true;
     };
   }, [backend, settings.audiveris, settings.musescore]);
+
+  useEffect(() => {
+    setExistingPdf(null);
+    if (!backend || !pdf) return;
+    let stale = false;
+    backend
+      .call<LookupResult>("lookup", { pdf, source: settings.source, outDir: settings.outDir })
+      .result.then((found) => !stale && setExistingPdf(found.pdf))
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [backend, pdf, settings.source, settings.outDir, job.phase]);
 
   const update = (patch: Partial<Settings>) => setSettings((current) => ({ ...current, ...patch }));
 
@@ -195,6 +209,7 @@ export function App({
                 }}
               >
                 <FilePicker path={pdf} onChoose={choosePdf} />
+                {existingPdf && <p className="caution">Found a previous transposition — loaded on the right. Convert to redo it.</p>}
                 <ModePicker
                   source={settings.source}
                   register={settings.register}

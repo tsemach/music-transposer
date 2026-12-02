@@ -34,6 +34,16 @@ export interface PipelineResult {
   warnings: string[];
 }
 
+export interface LookupParams {
+  pdf: string;
+  source: Source;
+  outDir?: string;
+}
+
+export interface LookupResult {
+  pdf: string | null;
+}
+
 export interface DoctorParams {
   audiveris?: string;
   musescore?: string;

@@ -8,6 +8,7 @@ export type MockOutcome =
 
 export interface MockScript {
   doctor?: DoctorResult;
+  existingPdf?: string | null;
   stepMs?: number;
   outcome?: (params: PipelineParams) => MockOutcome;
 }
@@ -85,6 +86,7 @@ export function createMockTransport(script: MockScript = {}): Transport {
     async write(data) {
       const request = JSON.parse(data) as Request;
       if (request.cmd === "doctor") emit({ id: request.id, type: "result", ...(script.doctor ?? DEFAULT_DOCTOR) });
+      else if (request.cmd === "lookup") emit({ id: request.id, type: "result", pdf: script.existingPdf ?? null });
       else if (request.cmd === "pipeline") void runPipeline(request.id, request.params as unknown as PipelineParams);
       else if (request.cmd === "cancel") {
         const target = Number(request.params?.target);
