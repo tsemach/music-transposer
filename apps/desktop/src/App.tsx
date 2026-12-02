@@ -8,6 +8,7 @@ import { FailureCard } from "./components/FailureCard";
 import { FilePicker } from "./components/FilePicker";
 import { ModePicker } from "./components/ModePicker";
 import { ProgressView } from "./components/ProgressView";
+import { SidebarResizer } from "./components/SidebarResizer";
 import { ResultCard } from "./components/ResultCard";
 import { ToolStatus, type ToolKey } from "./components/ToolStatus";
 import { Viewer } from "./components/viewer/Viewer";
@@ -54,6 +55,7 @@ export function App({
   const { status, backend, restart } = useBackend(createTransport);
   const { job, run, cancel, reset } = useJobRunner(backend);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(340);
   const [viewer, dispatchViewer] = useReducer(viewerReducer, INITIAL_VIEWER);
   const resultPdf = job.phase === "done" ? job.result.pdf : null;
   const loads = { original: usePdfDocument(pdf, loadPdf), transposed: usePdfDocument(resultPdf, loadPdf) };
@@ -157,7 +159,7 @@ export function App({
 
       <div className="body">
         {sidebarOpen && (
-          <aside className="sidebar" aria-label="Transpose">
+          <aside className="sidebar" aria-label="Transpose" style={{ width: sidebarWidth }}>
             <ToolStatus doctor={doctor} onLocate={locate} />
             {status === "stopped" && (
               <ErrorBanner message="The engine stopped unexpectedly." actionLabel="Restart" onAction={restart} />
@@ -211,6 +213,7 @@ export function App({
             )}
           </aside>
         )}
+        {sidebarOpen && <SidebarResizer width={sidebarWidth} onWidth={setSidebarWidth} />}
         <main className="stage">
           <Viewer state={viewer} dispatch={dispatchViewer} loads={loads} emptyState={emptyState} />
         </main>
